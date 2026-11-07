@@ -130,6 +130,28 @@ Viewport::Viewport(std::unique_ptr<tinytracer::core::Window> window,
                       tinytracer::renderer::RebuildFlags::Transforms;
                 });
 
+  callbacks.set("addObjFile", [this](std::string path) {
+    if (path.empty() || !scene_)
+      return;
+
+    tinytracer::world::Object::Transform transform{};
+    tinytracer::world::Object::Material material{};
+    material.color = glm::vec3(1.0f);
+    material.smoothness = 0.0f;
+    material.emission = glm::vec4(1.0f);
+    material.transparency = 0.0f;
+    material.ior = 1.0f;
+
+    std::string name = path.substr(path.find_last_of("/\\") + 1);
+
+    auto mesh = std::make_unique<tinytracer::world::Mesh>(path, transform,
+                                                          material, name);
+
+    scene_->add(std::move(mesh));
+
+    pendingRebuild_ = pendingRebuild_ | tinytracer::renderer::RebuildFlags::All;
+  });
+
   gui_->attachWindow(rawWindow_);
   gui_->setCallbacks(callbacks);
 

@@ -12,6 +12,7 @@
 #include <imgui.h>
 
 #include "tinytracer/core/window.h"
+#include "tinytracer/utils/settings.h"
 #include "tinytracer/world/object.h"
 #include "tinytracer/world/scene.h"
 
@@ -61,13 +62,22 @@ public:
   void attachWindow(GLFWwindow *rawWindow);
 
 private:
-  void renderMenuBar(float menuBarHeight);
   void destroySelf();
   void rebuildFontAtlas(float scale);
 
   GLFWwindow *rawWindow_ = nullptr;
   ViewportCallbacks callbacks_{};
   ImFont *currentFont_ = nullptr;
+
+  struct RenderItem {
+    std::string name = "";
+    std::function<void(const ViewportData &data,
+                       tinytracer::utils::Settings &userSettings)>
+        fn;
+    bool enabled = true;
+  };
+
+  std::vector<RenderItem> renderQueue_;
 
   float guiScale_ = 1.0f;
   bool renderGui_ = true;

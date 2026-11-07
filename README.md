@@ -67,8 +67,8 @@ export PATH=$VCPKG_ROOT:$PATH
 #### 2. Clone and build
 On Windows, use the Developer Command Prompt.
 ```bash
-git clone https://github.com/msnba/3d-raytracer.git
-cd 3d-raytracer
+git clone https://github.com/msnba/tinytracer.git
+cd tinytracer
 
 # Windows (Developer Command Prompt)
 vcpkg integrate install

@@ -46,6 +46,14 @@ if(MSVC)
         $<$<NOT:$<CONFIG:Debug>>:/MT>
     )
     target_link_options(engine PRIVATE "/SUBSYSTEM:WINDOWS" "/ENTRY:mainCRTStartup")
+    target_compile_definitions(engine PRIVATE
+        NOMINMAX
+        _CRT_SECURE_NO_WARNINGS
+    )
+
+    set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /Zi")
+    set(CMAKE_SHARED_LINKER_FLAGS_RELEASE "${CMAKE_SHARED_LINKER_FLAGS_RELEASE} /DEBUG /OPT:REF /OPT:ICF")
+    set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} /DEBUG /OPT:REF /OPT:ICF")
 else()
     add_executable(engine ${SRC_SOURCES})
     target_compile_options(engine PRIVATE

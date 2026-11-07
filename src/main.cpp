@@ -1,6 +1,7 @@
 #define _USE_MATH_DEFINES
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
+#include <iostream>
 #include <math.h>
 #include <vector>
 
