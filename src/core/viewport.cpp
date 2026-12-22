@@ -12,12 +12,14 @@
 #include <stb_image_write.h>
 
 #include <iostream>
+#include <optional>
 #include <stdexcept>
 #include <stdint.h>
 #include <vector>
 
 #include "raw_sources.h"
 #include "tinytracer/core/file_picker.h"
+#include "tinytracer/core/input.h"
 #include "tinytracer/core/viewport.h"
 #include "tinytracer/geometry/bvh.h"
 #include "tinytracer/utils/log.h"
@@ -31,7 +33,8 @@ Viewport::Viewport(std::unique_ptr<tinytracer::core::Window> window,
                    std::unique_ptr<tinytracer::world::Scene> scene)
     : window_(std::move(window)), camera_(std::move(camera)),
       gui_(std::move(gui)), scene_(std::move(scene)),
-      rawWindow_(window_->window), passthrough_(PASS_VERT, PASS_FRAG),
+      rawWindow_(window_->window), input_(rawWindow_),
+      bindings_(input_, contexts_), passthrough_(PASS_VERT, PASS_FRAG),
       raytrace_(RAYTRACER_COMP) {
   if (!window_) {
     glfwTerminate();
@@ -129,6 +132,13 @@ Viewport::Viewport(std::unique_ptr<tinytracer::core::Window> window,
                       pendingRebuild_ |
                       tinytracer::renderer::RebuildFlags::Transforms;
                 });
+  callbacks.set("objectMaterialChanged",
+                [this](int index, tinytracer::world::Object::Material m) {
+                  scene_->objects()[static_cast<size_t>(index)]->material_ = m;
+                  pendingRebuild_ =
+                      pendingRebuild_ |
+                      tinytracer::renderer::RebuildFlags::Materials;
+                });
 
   callbacks.set("addObjFile", [this](std::string path) {
     if (path.empty() || !scene_)
@@ -152,8 +162,36 @@ Viewport::Viewport(std::unique_ptr<tinytracer::core::Window> window,
     pendingRebuild_ = pendingRebuild_ | tinytracer::renderer::RebuildFlags::All;
   });
 
+  callbacks.set("addCube", [this]() {
+    if (!scene_)
+      return;
+
+    tinytracer::world::Object::Transform transform{};
+    tinytracer::world::Object::Material material{};
+    material.color = glm::vec3(1.0f);
+    material.smoothness = 0.0f;
+    material.emission = glm::vec4(1.0f);
+    material.transparency = 0.0f;
+    material.ior = 1.0f;
+
+    auto mesh = std::make_unique<tinytracer::world::Cube>(
+        transform.position, transform.rotation, transform.scale.x,
+        transform.scale.y, transform.scale.z, material, "");
+
+    scene_->add(std::move(mesh));
+
+    pendingRebuild_ = pendingRebuild_ | tinytracer::renderer::RebuildFlags::All;
+  });
+
   gui_->attachWindow(rawWindow_);
   gui_->setCallbacks(callbacks);
+
+  contexts_.activate("Viewport", 10);
+
+  // Shift + A to add block
+  bindings_.bind(
+      "AddBlock", "Viewport",
+      {InputDevice::Keyboard, GLFW_KEY_A, GLFW_MOD_SHIFT, InputTrigger::Press});
 
   sceneUploader_.upload(*scene_, tinytracer::renderer::RebuildFlags::All);
   rebuildAccumTexture();
@@ -221,6 +259,29 @@ void Viewport::update() {
 
   glfwSwapBuffers(rawWindow_);
   glfwPollEvents();
+
+  input_.beginFrame();
+  bindings_.update();
+  if (bindings_.isTriggered("AddBlock")) {
+    if (!scene_)
+      return;
+
+    tinytracer::world::Object::Transform transform{};
+    tinytracer::world::Object::Material material{};
+    material.color = glm::vec3(1.0f);
+    material.smoothness = 0.0f;
+    material.emission = glm::vec4(1.0f);
+    material.transparency = 0.0f;
+    material.ior = 1.0f;
+
+    auto mesh = std::make_unique<tinytracer::world::Cube>(
+        transform.position, transform.rotation, transform.scale.x,
+        transform.scale.y, transform.scale.z, material, "");
+
+    scene_->add(std::move(mesh));
+
+    pendingRebuild_ = pendingRebuild_ | tinytracer::renderer::RebuildFlags::All;
+  }
 }
 
 void Viewport::processGui() {

@@ -29,7 +29,7 @@ GUI::GUI() {
               tinytracer::utils::Settings &userSettings) {
          (void)data;
          ImGui::PushStyleColor(ImGuiCol_MenuBarBg, {});
-         ImGui::PushStyleColor(ImGuiCol_WindowBg, {0, 0, 0, .25f});
+         ImGui::PushStyleColor(ImGuiCol_WindowBg, {1, 1, 1, .18f});
          ImGui::PushStyleColor(ImGuiCol_BorderShadow, {});
          ImGui::PushStyleColor(ImGuiCol_Border, {});
          ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0);
@@ -317,18 +317,24 @@ GUI::GUI() {
       {"renderOutliner",
        [this](const ViewportData &data,
               tinytracer::utils::Settings &userSettings) {
-         if (!userSettings.getValue("showOutliner", false))
+         if (!userSettings.getValue("showOutliner", true))
            return;
-         (void)userSettings;
 
          float menuBarHeight = ImGui::GetFrameHeight();
-         ImGui::SetNextWindowPos({780.0f * guiScale_, menuBarHeight},
-                                 ImGuiCond_Appearing);
+         ImVec2 displaySize = ImGui::GetIO().DisplaySize;
 
-         ImGui::SetNextWindowSize({300.0f * guiScale_, 600.0f * guiScale_},
-                                  ImGuiCond_Appearing);
+         float panelWidth = 350.0f * guiScale_;
 
-         ImGui::Begin("Outline", nullptr, ImGuiWindowFlags_NoFocusOnAppearing);
+         ImGui::SetNextWindowPos({displaySize.x - panelWidth, menuBarHeight},
+                                 ImGuiCond_Always);
+         ImGui::SetNextWindowSize(
+             {panelWidth, (displaySize.y - menuBarHeight) * 0.5f},
+             ImGuiCond_Always);
+
+         ImGui::Begin("Outline", nullptr,
+                      ImGuiWindowFlags_NoFocusOnAppearing |
+                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
+                          ImGuiWindowFlags_NoCollapse);
 
          ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, {0, 0, 0, 0});
          ImGui::BeginChild("##scrollOutliner", {0, 0}, false,
@@ -369,21 +375,29 @@ GUI::GUI() {
       {"showProperties",
        [this](const ViewportData &data,
               tinytracer::utils::Settings &userSettings) {
-         if (!userSettings.getValue("showProperties", false))
+         if (!userSettings.getValue("showProperties", true))
            return;
 
          (void)userSettings;
 
          float menuBarHeight = ImGui::GetFrameHeight();
 
-         ImGui::SetNextWindowPos({480.0f * guiScale_, menuBarHeight},
-                                 ImGuiCond_Appearing);
+         ImVec2 displaySize = ImGui::GetIO().DisplaySize;
 
-         ImGui::SetNextWindowSize({300.0f * guiScale_, 600.0f * guiScale_},
-                                  ImGuiCond_Appearing);
+         float panelWidth = 350.0f * guiScale_;
+
+         ImGui::SetNextWindowPos(
+             {displaySize.x - panelWidth,
+              menuBarHeight + (displaySize.y - menuBarHeight) * 0.5f},
+             ImGuiCond_Always);
+         ImGui::SetNextWindowSize(
+             {panelWidth, (displaySize.y - menuBarHeight) * 0.5f},
+             ImGuiCond_Always);
 
          ImGui::Begin("Properties", nullptr,
-                      ImGuiWindowFlags_NoFocusOnAppearing);
+                      ImGuiWindowFlags_NoFocusOnAppearing |
+                          ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
+                          ImGuiWindowFlags_NoCollapse);
 
          ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, {0, 0, 0, 0});
          ImGui::BeginChild("##scrollProperties", {0, 0}, false,
@@ -402,6 +416,7 @@ GUI::GUI() {
 
              ImGui::Text("Transform");
              auto t = object->transform_;
+             auto m = object->material_;
              bool sliderHeld = false;
              static bool prevSliderHeld = sliderHeld;
              bool valueChanged = false;
@@ -412,7 +427,7 @@ GUI::GUI() {
                                    ImGuiInputTextFlags_EnterReturnsTrue))
                valueChanged = true;
 
-             if (ImGui::SliderFloat("##sliderObjectX", &t.position.x, 0.0f,
+             if (ImGui::SliderFloat("##sliderObjectX", &t.position.x, -50.0f,
                                     50.0f, "%.3f"))
                valueChanged = true;
 
@@ -425,7 +440,7 @@ GUI::GUI() {
                                    ImGuiInputTextFlags_EnterReturnsTrue))
                valueChanged = true;
 
-             if (ImGui::SliderFloat("##sliderObjectY", &t.position.y, 0.0f,
+             if (ImGui::SliderFloat("##sliderObjectY", &t.position.y, -50.0f,
                                     50.0f, "%.3f"))
                valueChanged = true;
 
@@ -438,8 +453,86 @@ GUI::GUI() {
                                    ImGuiInputTextFlags_EnterReturnsTrue))
                valueChanged = true;
 
-             if (ImGui::SliderFloat("##sliderObjectZ", &t.position.z, 0.0f,
+             if (ImGui::SliderFloat("##sliderObjectZ", &t.position.z, -50.0f,
                                     50.0f, "%.3f"))
+               valueChanged = true;
+
+             if (ImGui::IsItemActive())
+               sliderHeld = true;
+
+             // x scale
+             if (ImGui::InputFloat("Object X Size", &t.scale.x, 0.0f, 0.0f,
+                                   "%.3f",
+                                   ImGuiInputTextFlags_EnterReturnsTrue))
+               valueChanged = true;
+
+             if (ImGui::SliderFloat("##sliderObjectXScale", &t.scale.x, 0.0f,
+                                    50.0f, "%.3f"))
+               valueChanged = true;
+
+             if (ImGui::IsItemActive())
+               sliderHeld = true;
+
+             // y scale
+             if (ImGui::InputFloat("Object Y Scale", &t.scale.y, 0.0f, 0.0f,
+                                   "%.3f",
+                                   ImGuiInputTextFlags_EnterReturnsTrue))
+               valueChanged = true;
+
+             if (ImGui::SliderFloat("##sliderObjectYScale", &t.scale.y, 0.0f,
+                                    50.0f, "%.3f"))
+               valueChanged = true;
+
+             if (ImGui::IsItemActive())
+               sliderHeld = true;
+
+             // z scale
+             if (ImGui::InputFloat("Object Z Scale", &t.scale.z, 0.0f, 0.0f,
+                                   "%.3f",
+                                   ImGuiInputTextFlags_EnterReturnsTrue))
+               valueChanged = true;
+
+             if (ImGui::SliderFloat("##sliderObjectZScale", &t.scale.z, 0.0f,
+                                    50.0f, "%.3f"))
+               valueChanged = true;
+
+             if (ImGui::IsItemActive())
+               sliderHeld = true;
+
+             // emission r
+             if (ImGui::InputFloat("Emission R", &m.emission.r, 0.0f, 0.0f,
+                                   "%.3f",
+                                   ImGuiInputTextFlags_EnterReturnsTrue))
+               valueChanged = true;
+
+             if (ImGui::SliderFloat("##sliderObjectEmissionR", &m.emission.r,
+                                    0.0f, 1.0f, "%.3f"))
+               valueChanged = true;
+
+             if (ImGui::IsItemActive())
+               sliderHeld = true;
+
+             // emission g
+             if (ImGui::InputFloat("Emission G", &m.emission.g, 0.0f, 0.0f,
+                                   "%.3f",
+                                   ImGuiInputTextFlags_EnterReturnsTrue))
+               valueChanged = true;
+
+             if (ImGui::SliderFloat("##sliderObjectEmissionG", &m.emission.g,
+                                    0.0f, 1.0f, "%.3f"))
+               valueChanged = true;
+
+             if (ImGui::IsItemActive())
+               sliderHeld = true;
+
+             // emission b
+             if (ImGui::InputFloat("Emission B", &m.emission.b, 0.0f, 0.0f,
+                                   "%.3f",
+                                   ImGuiInputTextFlags_EnterReturnsTrue))
+               valueChanged = true;
+
+             if (ImGui::SliderFloat("##sliderObjectEmissionB", &m.emission.b,
+                                    0.0f, 1.0f, "%.3f"))
                valueChanged = true;
 
              if (ImGui::IsItemActive())
@@ -450,6 +543,11 @@ GUI::GUI() {
                                   int, tinytracer::world::Object::Transform)>(
                        "objectTransformChanged"))
                  (*fn)(selectedObjectIndex_, t);
+             if (auto *fn =
+                     callbacks_
+                         .get<void(int, tinytracer::world::Object::Material)>(
+                             "objectMaterialChanged"))
+               (*fn)(selectedObjectIndex_, m);
 
              if (auto *fn = callbacks_.get<void(bool)>("accumulationChanged");
                  fn && prevSliderHeld != sliderHeld)
@@ -484,6 +582,7 @@ GUI::GUI(GUI &&other)
 }
 
 void GUI::render(const ViewportData &data) {
+  // static bool addingObject = false;
   if (!renderGui_ || !rawWindow_)
     return;
 
@@ -492,6 +591,19 @@ void GUI::render(const ViewportData &data) {
   for (const auto &[_, fn, enabled] : renderQueue_)
     if (fn && enabled)
       fn(data, userSettings);
+
+  // if ((glfwGetKey(rawWindow_, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
+  //      glfwGetKey(rawWindow_, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS) &&
+  //     glfwGetKey(rawWindow_, GLFW_KEY_A) == GLFW_PRESS && !addingObject) {
+  //   addingObject = true;
+  //   if (auto *fn = callbacks_.get<void()>("addCube"))
+  //     (*fn)();
+  // }
+
+  // if (!(glfwGetKey(rawWindow_, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ||
+  //       glfwGetKey(rawWindow_, GLFW_KEY_RIGHT_SHIFT) == GLFW_PRESS) ||
+  //     !(glfwGetKey(rawWindow_, GLFW_KEY_A) == GLFW_PRESS))
+  //   addingObject = false;
 
   ImGui::PopFont();
 }

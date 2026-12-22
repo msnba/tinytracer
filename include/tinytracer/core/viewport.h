@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "tinytracer/core/gui.h"
+#include "tinytracer/core/input.h"
 #include "tinytracer/core/window.h"
 #include "tinytracer/renderer/scene_uploader.h"
 #include "tinytracer/renderer/shader.h"
@@ -46,6 +47,10 @@ private:
   std::unique_ptr<GUI> gui_;
   std::unique_ptr<tinytracer::world::Scene> scene_;
   GLFWwindow *rawWindow_ = nullptr;
+
+  tinytracer::core::InputManager input_;
+  tinytracer::core::InputContextManager contexts_;
+  tinytracer::core::BindingManager bindings_;
 
   tinytracer::renderer::Shader passthrough_;
   tinytracer::renderer::Shader raytrace_;
